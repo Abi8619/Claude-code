@@ -120,7 +120,12 @@ async def find_linkedin_contact(company: str,
     async with async_playwright() as p:
         browser = await p.chromium.launch(
             headless=headless,
-            args=["--no-sandbox", "--disable-dev-shm-usage"],
+            args=[
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
+                "--ignore-certificate-errors",
+                "--ignore-ssl-errors",
+            ],
         )
         context = await browser.new_context(
             user_agent=(

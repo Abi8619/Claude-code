@@ -8,6 +8,7 @@ Gebruik:
     python run.py --max 10                  # Max 10 vacatures per term
     python run.py --init-db                 # Alleen database initialiseren
     python run.py --stats                   # Toon statistieken
+    python run.py --demo                    # Laad demo-testdata
 """
 
 import argparse
@@ -53,6 +54,10 @@ def main():
         "--stats", action="store_true",
         help="Toon databasestatistieken en stop",
     )
+    parser.add_argument(
+        "--demo", action="store_true",
+        help="Laad demo-testdata (geen netwerk of API-sleutel nodig)",
+    )
     args = parser.parse_args()
 
     if args.init_db:
@@ -61,6 +66,13 @@ def main():
         return
 
     if args.stats:
+        show_stats()
+        return
+
+    if args.demo:
+        from seed_demo import seed
+        print("Demo-data laden...\n")
+        seed()
         show_stats()
         return
 

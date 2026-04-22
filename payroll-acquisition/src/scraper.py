@@ -21,6 +21,8 @@ BROWSER_ARGS = [
     "--disable-blink-features=AutomationControlled",
     "--no-sandbox",
     "--disable-dev-shm-usage",
+    "--ignore-certificate-errors",
+    "--ignore-ssl-errors",
 ]
 
 
@@ -154,6 +156,15 @@ async def scrape_indeed(search_term: str, max_results: int = 40) -> list[Vacancy
         print(f"  → Openen: {start_url}")
         await page.goto(start_url, wait_until="domcontentloaded", timeout=30000)
         await asyncio.sleep(2)
+
+        # Controleer of netwerk toegankelijk is
+        content = await page.content()
+        if "Host not in allowlist" in content or "ERR_" in content[:500]:
+            print("  [WAARSCHUWING] Indeed.nl niet bereikbaar vanuit deze omgeving.")
+            print("  Gebruik 'python run.py --demo' om testdata te laden.")
+            await browser.close()
+            return []
+
         await _accept_cookies(page)
 
         page_num = 0
