@@ -7,13 +7,19 @@ Gebruik:
   python main.py --scrape           Alleen Indeed.nl scrapen
   python main.py --linkedin         Alleen LinkedIn contacten zoeken
   python main.py --generate-dms    Alleen DM-berichten genereren via Claude
-  python main.py --init-db          Database aanmaken/resetten
+  python main.py --export           Leads exporteren naar leads_export.csv
+  python main.py --init-db          Database aanmaken / defaults resetten
+
   streamlit run dashboard/app.py   Dashboard starten
+  python scheduler.py              Weekelijkse automatische run
 """
 
 import argparse
 import asyncio
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
 
 
 def main():
@@ -26,6 +32,7 @@ def main():
     parser.add_argument("--linkedin", action="store_true", help="LinkedIn contacten zoeken")
     parser.add_argument("--generate-dms", action="store_true", dest="dms", help="DM-berichten genereren")
     parser.add_argument("--all", action="store_true", help="Volledige pipeline")
+    parser.add_argument("--export", action="store_true", help="Exporteer leads naar CSV")
     parser.add_argument("--init-db", action="store_true", help="Database initialiseren")
 
     args = parser.parse_args()
@@ -34,13 +41,15 @@ def main():
         parser.print_help()
         sys.exit(0)
 
-    # Lazy imports zodat --help snel werkt zonder alle deps te laden
     from database.db import init_db
-
     init_db()
 
     if args.init_db:
         print("Database geïnitialiseerd.")
+        return
+
+    if args.export:
+        _export_csv()
         return
 
     asyncio.run(_pipeline(
@@ -71,6 +80,17 @@ async def _pipeline(do_scrape: bool, do_linkedin: bool, do_dms: bool):
     print("Start het dashboard met:")
     print("  streamlit run dashboard/app.py")
     print("=" * 55)
+
+
+def _export_csv():
+    from database.db import export_leads_csv
+    csv_data = export_leads_csv()
+    if not csv_data:
+        print("Geen leads om te exporteren.")
+        return
+    out = Path("leads_export.csv")
+    out.write_text(csv_data, encoding="utf-8")
+    print(f"Geëxporteerd naar {out.resolve()}")
 
 
 def _header(title: str):
